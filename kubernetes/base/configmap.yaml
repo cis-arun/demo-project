@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: employee-backend-config
+  namespace: employee-app
+data:
+  NODE_ENV: production
+  PORT: "3000"
+  LOG_LEVEL: info
+  DB_HOST: employee-postgres
+  DB_PORT: "5432"
+  DB_NAME: employee_db
+  DB_USER: employee_app
+  DB_POOL_MAX: "10"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: employee-postgres-config
+  namespace: employee-app
+data:
+  POSTGRES_DB: employee_db
+  POSTGRES_USER: postgres
+  PGDATA: /var/lib/postgresql/data/pgdata
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: employee-postgres-init
+  namespace: employee-app
+data:
+  01-create-app-role.sh: |
+    #!/bin/sh
+    set -eu
+    psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+      --set=ON_ERROR_STOP=1 \
+      --file=/docker-entrypoint-initdb.d/create-app-role.sql
+  create-app-role.sql: |
+    \getenv app_password DB_PASSWORD
+    CREATE ROLE employee_app LOGIN PASSWORD :'app_password';
+    GRANT CONNECT, CREATE ON DATABASE employee_db TO employee_app;
+    GRANT CREATE ON SCHEMA public TO employee_app;
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: employee-frontend-config
+  namespace: employee-app
+data:
+  default.conf: |
+    server {
+        listen 8080;
+        server_name _;
+        root /usr/share/nginx/html;
+        index index.html;
+
+        location /api/ {
+            proxy_pass http://employee-backend:3000/api/;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location = /api {
+            return 301 /api/;
+        }
+
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+    }

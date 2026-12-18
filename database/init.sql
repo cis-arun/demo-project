@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS employees (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(254) NOT NULL UNIQUE,
+  department VARCHAR(100) NOT NULL,
+  designation VARCHAR(100) NOT NULL,
+  salary NUMERIC(11, 2) NOT NULL CHECK (salary >= 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS employees_department_idx ON employees (department);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON employees TO employee_app;
+GRANT USAGE, SELECT ON SEQUENCE employees_id_seq TO employee_app;
