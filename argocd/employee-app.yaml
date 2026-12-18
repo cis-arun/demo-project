@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/REPLACE_WITH_OWNER/employee-management.git
+    repoURL: https://github.com/cis-arun/demo-project.git
     targetRevision: main
     path: kubernetes/overlays/kind
   destination:
